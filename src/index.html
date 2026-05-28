@@ -5,7 +5,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>登录 · 黑爪特工</title>
-    <link rel="stylesheet" href="src/styles/index.css">
+    <link rel="stylesheet" href="/styles/index.css">
+    <!-- 引入 CryptoJS，解决非安全上下文下 crypto.subtle 不可用的问题 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
 </head>
 
 <body>
@@ -58,14 +60,9 @@
   const datalist = document.getElementById('userSuggestions');
 
   // ========== 工具函数 ==========
+  // 使用 CryptoJS 计算 SHA-256（不依赖安全上下文，同步返回大写十六进制）
   function sha256(str) {
-    const encoder = new TextEncoder();
-    return crypto.subtle.digest('SHA-256', encoder.encode(str)).then(hash => {
-      return Array.from(new Uint8Array(hash))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join('')
-        .toUpperCase();
-    });
+    return CryptoJS.SHA256(str).toString().toUpperCase();
   }
 
   function setAuthCookie(data, days = 7) {
@@ -159,8 +156,8 @@
       }
 
       try {
-        // 计算密码哈希
-        const hash = await sha256(password);
+        // 计算密码哈希（同步，不再需要 await）
+        const hash = sha256(password);
         const hashPrefix16 = hash.substring(0, 16);
 
         // 请求用户数据
@@ -179,7 +176,7 @@
         if (hashPrefix16 === serverPwd16) {
           // 登录成功
           setAuthCookie({ battletag, passwordHash: hash });
-          window.location.href = './main.html';
+          window.location.href = '/src/main.html';
         } else {
           errorMessage.textContent = '密码错误';
         }
