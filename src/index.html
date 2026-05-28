@@ -3,11 +3,18 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <title>登录 · 黑爪特工</title>
     <link rel="stylesheet" href="/src/styles/index.css">
     <!-- 引入 CryptoJS，解决非安全上下文下 crypto.subtle 不可用的问题 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        /* 确保组件内部样式不受外部影响，同时保持一致外观 */
+        auto-complete-input {
+            display: block;
+            width: 100%;
+        }
+    </style>
 </head>
 
 <body>
@@ -16,176 +23,470 @@
     <div class="login-container">
         <h2>欢迎回来,黑爪特工</h2>
         <form id="loginForm">
-            <input type="text" id="battletagInput" class="input-field" placeholder="战网ID" required />
-            <datalist id="userSuggestions"></datalist>
+            <!-- 使用 Web Component 替代原生 input + datalist -->
+            <auto-complete-input id="battletagInput" class="input-fieldA" placeholder="战网ID"></auto-complete-input>
 
-            <input type="password" id="passwordInput" class="input-field" placeholder="密码" required />
+            <input type="password" id="passwordInput" class="input-fieldB" placeholder="密码" required />
 
             <div class="error-message" id="errorMessage"></div>
 
             <a href="#" class="forgot-password">忘记密码？</a>
-            <button type="submit" class="login-btn">登录</button>
+            <button type="submit" class="login-btn" id="loginBtn">登录</button>
         </form>
     </div>
 
 <script>
-  // ========== 主题切换 ==========
-  const html = document.getElementById('htmlRoot');
-  const themeToggle = document.getElementById('themeToggle');
-  const useDark = localStorage.getItem('theme') === 'dark' || localStorage.getItem('theme') === null;
-
-  function applyTheme(isDark) {
-    if (isDark) {
-      html.classList.add('dark-theme');
-      themeToggle.textContent = '☀️';
-      localStorage.setItem('theme', 'dark');
-    } else {
-      html.classList.remove('dark-theme');
-      themeToggle.textContent = '🌙';
-      localStorage.setItem('theme', 'light');
-    }
-  }
-  applyTheme(useDark);
-  themeToggle.addEventListener('click', () => {
-    const isCurrentlyDark = html.classList.contains('dark-theme');
-    applyTheme(!isCurrentlyDark);
-  });
-
-  // ========== 全局变量 ==========
-  let validUsernames = []; // 用于快速校验ID是否存在
-  const battletagInput = document.getElementById('battletagInput');
-  const passwordInput = document.getElementById('passwordInput');
-  const errorMessage = document.getElementById('errorMessage');
-  const loginForm = document.getElementById('loginForm');
-  const datalist = document.getElementById('userSuggestions');
-
-  // ========== 工具函数 ==========
-  // 使用 CryptoJS 计算 SHA-256（不依赖安全上下文，同步返回大写十六进制）
-  function sha256(str) {
-    return CryptoJS.SHA256(str).toString().toUpperCase();
-  }
-
-  function setAuthCookie(data, days = 7) {
-    const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
-    document.cookie = `auth=${encodeURIComponent(JSON.stringify(data))}; expires=${expires}; path=/; SameSite=Lax`;
-  }
-
-  function getCookie(name) {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) {
-      try {
-        return JSON.parse(decodeURIComponent(parts.pop().split(';').shift()));
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  }
-
-  // ========== 自动登录检测 ==========
-  (async () => {
-    const auth = getCookie('auth');
-    if (auth && auth.battletag && auth.passwordHash) {
-      // 可选：显示提示
-      document.querySelector('.login-container h2').textContent = '自动登录中...';
-      document.querySelector('.login-container').style.opacity = '0.6';
-      // 短暂延迟后跳转（提升体验）
-      setTimeout(() => {
-        window.location.href = '/src/main.html';
-      }, 800);
-      return; // 阻止后续初始化（如加载用户列表等非必需操作）
-    }
-
-    // 如果没有自动登录，则继续初始化表单
-    await initLoginForm();
-  })();
-
-  async function initLoginForm() {
-    // 加载用户名列表（防缓存）
-    try {
-      const res = await fetch('https://talon-admin-1258609989.cos.ap-chongqing.myqcloud.com/user.json?t=' + Date.now(), { cache: 'no-store' });
-      if (res.ok) {
-        validUsernames = await res.json();
-        if (Array.isArray(validUsernames)) {
-          datalist.innerHTML = '';
-          validUsernames.forEach(name => {
-            const opt = document.createElement('option');
-            opt.value = name;
-            datalist.appendChild(opt);
-          });
-          toggleDatalist(battletagInput.value.trim());
-        }
-      }
-    } catch (err) {
-      console.warn('用户列表加载失败:', err);
-    }
-
-    // 绑定输入事件
-    function toggleDatalist(value) {
-      if (value === '') {
-        battletagInput.removeAttribute('list');
-      } else {
-        battletagInput.setAttribute('list', 'userSuggestions');
-      }
-    }
-    battletagInput.addEventListener('input', e => toggleDatalist(e.target.value.trim()));
-    battletagInput.addEventListener('focus', () => {
-      if (battletagInput.value.trim() !== '') {
-        battletagInput.setAttribute('list', 'userSuggestions');
-      }
-    });
-
-    // 绑定表单提交
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      errorMessage.textContent = '';
-
-      const battletag = battletagInput.value.trim();
-      const password = passwordInput.value;
-
-      if (!battletag || !password) {
-        errorMessage.textContent = '请输入战网ID和密码';
-        return;
-      }
-
-      // ✅ 第一步：检查战网ID是否存在
-      if (!validUsernames.includes(battletag)) {
-        errorMessage.textContent = '战网ID 不存在';
-        return;
-      }
-
-      try {
-        // 计算密码哈希（同步，不再需要 await）
-        const hash = sha256(password);
-        const hashPrefix16 = hash.substring(0, 16);
-
-        // 请求用户数据
-        const encodedTag = encodeURIComponent(battletag);
-        const userUrl = `https://talon-admin-1258609989.cos.ap-chongqing.myqcloud.com/${encodedTag}/${encodedTag}.json?t=${Date.now()}`;
-        const userRes = await fetch(userUrl, { cache: 'no-store' });
-
-        if (!userRes.ok) {
-          errorMessage.textContent = '用户数据加载失败';
-          return;
+    // ========== 1. 定义 Web Component (AutoCompleteInput) ==========
+    class AutoCompleteInput extends HTMLElement {
+        constructor() {
+            super();
+            // 创建 Shadow DOM，样式隔离
+            this.attachShadow({ mode: 'open' });
+            // 内部状态
+            this.options = [];          // 所有建议选项（字符串数组）
+            this.filteredOptions = [];   // 过滤后的选项
+            this.showDropdown = false;
+            this.inputValue = '';
+            this.selectedIndex = -1;
         }
 
-        const userData = await userRes.json();
-        const serverPwd16 = (userData.PWD16Byte || '').toUpperCase();
+        connectedCallback() {
+            this.render();
+            this.inputElement = this.shadowRoot.querySelector('input');
+            this.dropdownElement = this.shadowRoot.querySelector('.dropdown');
+            this.bindEvents();
+            // 如果 placeholder 属性存在，设置到 input
+            if (this.hasAttribute('placeholder')) {
+                this.inputElement.placeholder = this.getAttribute('placeholder');
+            }
+        }
 
-        if (hashPrefix16 === serverPwd16) {
-          // 登录成功
-          setAuthCookie({ battletag, passwordHash: hash });
-          window.location.href = '/src/main.html';
+        // 监听外部属性变化（如 options 属性）
+        static get observedAttributes() {
+            return ['options'];
+        }
+
+        attributeChangedCallback(name, oldValue, newValue) {
+            if (name === 'options' && newValue) {
+                try {
+                    const parsed = JSON.parse(newValue);
+                    if (Array.isArray(parsed)) {
+                        this.setOptions(parsed);
+                    }
+                } catch (e) {
+                    console.error('Invalid options JSON', e);
+                }
+            }
+        }
+
+        // 设置选项列表（公共方法，供外部调用）
+        setOptions(optionsArray) {
+            this.options = optionsArray || [];
+            this.filterOptions(this.inputValue);
+            this.updateDropdown();
+        }
+
+        // 根据输入内容过滤选项
+        filterOptions(query) {
+            const q = query.trim().toLowerCase();
+            if (q === '') {
+                this.filteredOptions = [...this.options];
+            } else {
+                this.filteredOptions = this.options.filter(opt => opt.toLowerCase().includes(q));
+            }
+            this.selectedIndex = -1;
+        }
+
+        // 更新下拉列表 UI
+        updateDropdown() {
+            if (!this.dropdownElement) return;
+            this.dropdownElement.innerHTML = '';
+            if (this.showDropdown && this.filteredOptions.length > 0) {
+                this.dropdownElement.style.display = 'block';
+                this.filteredOptions.forEach((opt, idx) => {
+                    const li = document.createElement('li');
+                    li.textContent = opt;
+                    li.classList.toggle('selected', idx === this.selectedIndex);
+                    li.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        this.selectOption(opt);
+                    });
+                    this.dropdownElement.appendChild(li);
+                });
+            } else {
+                this.dropdownElement.style.display = 'none';
+            }
+        }
+
+        // 选中一个选项
+        selectOption(value) {
+            this.inputElement.value = value;
+            this.inputValue = value;
+            this.showDropdown = false;
+            this.updateDropdown();
+            this.dispatchEvent(new Event('input', { bubbles: true }));
+            this.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        // 键盘导航
+        handleKeydown(e) {
+            if (!this.showDropdown) return;
+            switch (e.key) {
+                case 'ArrowDown':
+                    e.preventDefault();
+                    if (this.filteredOptions.length === 0) return;
+                    this.selectedIndex = (this.selectedIndex + 1) % this.filteredOptions.length;
+                    this.updateDropdown();
+                    break;
+                case 'ArrowUp':
+                    e.preventDefault();
+                    if (this.filteredOptions.length === 0) return;
+                    this.selectedIndex = (this.selectedIndex - 1 + this.filteredOptions.length) % this.filteredOptions.length;
+                    this.updateDropdown();
+                    break;
+                case 'Enter':
+                    e.preventDefault();
+                    if (this.selectedIndex >= 0 && this.selectedIndex < this.filteredOptions.length) {
+                        this.selectOption(this.filteredOptions[this.selectedIndex]);
+                    } else if (this.filteredOptions.length === 1) {
+                        // 只有一个选项时直接选中
+                        this.selectOption(this.filteredOptions[0]);
+                    } else {
+                        // 没有选中项时关闭下拉
+                        this.showDropdown = false;
+                        this.updateDropdown();
+                    }
+                    break;
+                case 'Escape':
+                    this.showDropdown = false;
+                    this.updateDropdown();
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        bindEvents() {
+            // 输入事件
+            this.inputElement.addEventListener('input', (e) => {
+                this.inputValue = e.target.value;
+                this.filterOptions(this.inputValue);
+                this.showDropdown = true;
+                this.updateDropdown();
+                // 触发事件，让外部知道值变化
+                this.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
+            // 获得焦点时，如果有值或选项，显示下拉
+            this.inputElement.addEventListener('focus', () => {
+                if (this.inputValue !== '' || this.options.length > 0) {
+                    this.filterOptions(this.inputValue);
+                    this.showDropdown = true;
+                    this.updateDropdown();
+                }
+            });
+
+            // 失去焦点时延迟关闭下拉，以便点击选项能够先执行
+            this.inputElement.addEventListener('blur', () => {
+                setTimeout(() => {
+                    this.showDropdown = false;
+                    this.updateDropdown();
+                }, 200);
+            });
+
+            // 键盘事件
+            this.inputElement.addEventListener('keydown', this.handleKeydown.bind(this));
+
+            // 点击外部关闭下拉（全局）
+            document.addEventListener('click', (e) => {
+                if (!this.contains(e.target)) {
+                    this.showDropdown = false;
+                    this.updateDropdown();
+                }
+            });
+        }
+
+        // 获取当前输入值（用于表单提交）
+        get value() {
+            return this.inputElement ? this.inputElement.value : '';
+        }
+
+        set value(val) {
+            if (this.inputElement) {
+                this.inputElement.value = val;
+                this.inputValue = val;
+                this.filterOptions(val);
+                this.updateDropdown();
+            }
+        }
+
+        render() {
+            this.shadowRoot.innerHTML = `
+                <style>
+                    :host {
+                        display: block;
+                        width: 100%;
+                        position: relative;
+                    }
+                    input {
+                        width: 100%;
+                        padding: 12px 16px;
+                        font-size: 16px;
+                        border: 1px solid #ccc;
+                        border-radius: 4px;
+                        box-sizing: border-box;
+                        background: var(--input-bg, #fff);
+                        color: var(--text-color, #333);
+                    }
+                    input:focus {
+                        outline: none;
+                        border-color: #007bff;
+                    }
+                    .dropdown {
+                        position: absolute;
+                        top: 100%;
+                        left: 0;
+                        right: 0;
+                        background: #fff;
+                        border: 1px solid #ccc;
+                        border-top: none;
+                        max-height: 200px;
+                        overflow-y: auto;
+                        z-index: 1000;
+                        display: none;
+                        border-radius: 0 0 4px 4px;
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                        margin: 0;
+                        padding: 0;
+                        list-style: none;
+                    }
+                    .dropdown li {
+                        padding: 10px 16px;
+                        cursor: pointer;
+                        font-size: 14px;
+                        color: #333;
+                    }
+                    .dropdown li:hover,
+                    .dropdown li.selected {
+                        background-color: #f0f0f0;
+                    }
+                    /* 暗色主题适配（可选，通过外部class控制） */
+                    :host(.dark) input {
+                        background: #2c2c2c;
+                        border-color: #555;
+                        color: #eee;
+                    }
+                    :host(.dark) .dropdown {
+                        background: #2c2c2c;
+                        border-color: #555;
+                    }
+                    :host(.dark) .dropdown li {
+                        color: #eee;
+                    }
+                    :host(.dark) .dropdown li:hover,
+                    :host(.dark) .dropdown li.selected {
+                        background-color: #3c3c3c;
+                    }
+                </style>
+                <input type="text" autocomplete="off">
+                <ul class="dropdown"></ul>
+            `;
+        }
+    }
+
+    // 注册组件
+    if (!customElements.get('auto-complete-input')) {
+        customElements.define('auto-complete-input', AutoCompleteInput);
+    }
+
+    // ========== 2. 原有页面逻辑（适配 Web Component） ==========
+    // 主题切换
+    const html = document.getElementById('htmlRoot');
+    const themeToggle = document.getElementById('themeToggle');
+    const useDark = localStorage.getItem('theme') === 'dark' || localStorage.getItem('theme') === null;
+
+    function applyTheme(isDark) {
+        if (isDark) {
+            html.classList.add('dark-theme');
+            themeToggle.textContent = '☀️';
+            localStorage.setItem('theme', 'dark');
+            // 同步到组件（通过添加类名）
+            const ac = document.querySelector('auto-complete-input');
+            if (ac) ac.classList.add('dark');
         } else {
-          errorMessage.textContent = '密码错误';
+            html.classList.remove('dark-theme');
+            themeToggle.textContent = '🌙';
+            localStorage.setItem('theme', 'light');
+            const ac = document.querySelector('auto-complete-input');
+            if (ac) ac.classList.remove('dark');
         }
-      } catch (err) {
-        console.error(err);
-        errorMessage.textContent = '登录过程中发生错误';
-      }
+    }
+    applyTheme(useDark);
+    themeToggle.addEventListener('click', () => {
+        const isCurrentlyDark = html.classList.contains('dark-theme');
+        applyTheme(!isCurrentlyDark);
     });
-  }
+
+    // 全局变量
+    let validUsernames = [];
+    let isLoadingUsers = true;
+    let loadError = null;
+
+    const battletagInput = document.getElementById('battletagInput');
+    const passwordInput = document.getElementById('passwordInput');
+    const errorMessage = document.getElementById('errorMessage');
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+
+    // 工具函数
+    function sha256(str) {
+        return CryptoJS.SHA256(str).toString().toUpperCase();
+    }
+
+    function setAuthCookie(data, days = 7) {
+        const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
+        document.cookie = `auth=${encodeURIComponent(JSON.stringify(data))}; expires=${expires}; path=/; SameSite=Lax`;
+    }
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) {
+            try {
+                return JSON.parse(decodeURIComponent(parts.pop().split(';').shift()));
+            } catch (e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    function showError(msg) {
+        errorMessage.textContent = msg;
+    }
+
+    function clearError() {
+        errorMessage.textContent = '';
+    }
+
+    function setButtonLoading(loading) {
+        if (loading) {
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+        } else {
+            loginBtn.disabled = isLoadingUsers;
+            loginBtn.textContent = '登录';
+        }
+    }
+
+    // 加载用户列表并更新组件选项
+    async function loadUserList() {
+        isLoadingUsers = true;
+        loadError = null;
+        setButtonLoading(false);
+        showError('正在加载用户列表...');
+
+        try {
+            const res = await fetch('https://talon-admin-1258609989.cos.ap-chongqing.myqcloud.com/user.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            validUsernames = await res.json();
+            if (!Array.isArray(validUsernames)) throw new Error('数据格式错误');
+
+            // 更新 Web Component 的选项列表
+            if (battletagInput && battletagInput.setOptions) {
+                battletagInput.setOptions(validUsernames);
+            } else {
+                // 通过属性方式设置
+                battletagInput.setAttribute('options', JSON.stringify(validUsernames));
+            }
+
+            isLoadingUsers = false;
+            showError('');
+            setButtonLoading(false);
+            console.log('用户列表加载成功，共', validUsernames.length, '个');
+        } catch (err) {
+            console.error('加载用户列表失败:', err);
+            loadError = err;
+            isLoadingUsers = false;
+            showError('用户列表加载失败，请刷新页面');
+            setButtonLoading(false);
+        }
+    }
+
+    // 自动登录检测
+    (async () => {
+        await loadUserList();
+        const auth = getCookie('auth');
+        if (auth && auth.battletag && auth.passwordHash) {
+            document.querySelector('.login-container h2').textContent = '自动登录中...';
+            document.querySelector('.login-container').style.opacity = '0.6';
+            setTimeout(() => {
+                window.location.href = '/src/main.html';
+            }, 800);
+            return;
+        }
+    })();
+
+    // 表单提交
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearError();
+
+        const battletag = battletagInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!battletag || !password) {
+            showError('请输入战网ID和密码');
+            return;
+        }
+
+        if (isLoadingUsers) {
+            showError('用户列表加载中，请稍后再试');
+            return;
+        }
+
+        if (loadError) {
+            showError('用户列表加载失败，请刷新页面或稍后重试');
+            return;
+        }
+
+        if (!validUsernames.includes(battletag)) {
+            showError('战网ID 不存在');
+            return;
+        }
+
+        setButtonLoading(true);
+
+        try {
+            const hash = sha256(password);
+            const hashPrefix16 = hash.substring(0, 16);
+
+            const encodedTag = encodeURIComponent(battletag);
+            const userUrl = `https://talon-admin-1258609989.cos.ap-chongqing.myqcloud.com/${encodedTag}/${encodedTag}.json?t=${Date.now()}`;
+            const userRes = await fetch(userUrl, { cache: 'no-store' });
+
+            if (!userRes.ok) {
+                showError('用户数据加载失败');
+                setButtonLoading(false);
+                return;
+            }
+
+            const userData = await userRes.json();
+            const serverPwd16 = (userData.PWD16Byte || '').toUpperCase();
+
+            if (hashPrefix16 === serverPwd16) {
+                setAuthCookie({ battletag, passwordHash: hash });
+                window.location.href = '/src/main.html';
+            } else {
+                showError('密码错误');
+                setButtonLoading(false);
+            }
+        } catch (err) {
+            console.error(err);
+            showError('登录过程中发生错误');
+            setButtonLoading(false);
+        }
+    });
 </script>
 </body>
 
