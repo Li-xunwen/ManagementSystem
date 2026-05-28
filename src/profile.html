@@ -102,6 +102,7 @@
 
         // 英雄数据（略，保持原样）
         const heroesData = [
+            // Tank
             { en: 'doomfist', zh: '末日铁拳', role: 'tank', position: '重装' },
             { en: 'sigma', zh: '西格玛', role: 'tank', position: '重装' },
             { en: 'orisa', zh: '奥丽莎', role: 'tank', position: '重装' },
@@ -115,8 +116,8 @@
             { en: 'junker-queen', zh: '渣客女王', role: 'tank', position: '重装' },
             { en: 'mauga', zh: '毛加', role: 'tank', position: '重装' },
             { en: 'hazard', zh: '骇灾', role: 'tank', position: '重装' },
-            
 
+            // Damage
             { en: 'cassidy', zh: '卡西迪', role: 'damage', position: '输出' },
             { en: 'genji', zh: '源氏', role: 'damage', position: '输出' },
             { en: 'pharah', zh: '法老之鹰', role: 'damage', position: '输出' },
@@ -127,7 +128,7 @@
             { en: 'bastion', zh: '堡垒', role: 'damage', position: '输出' },
             { en: 'hanzo', zh: '半藏', role: 'damage', position: '输出' },
             { en: 'junkrat', zh: '狂鼠', role: 'damage', position: '输出' },
-            { en: 'mei', zh: '美', role: 'damage', position: '输出' },
+            { en: 'mei', zh: '小美', role: 'damage', position: '输出' },
             { en: 'torbjorn', zh: '托比昂', role: 'damage', position: '输出' },
             { en: 'widowmaker', zh: '黑百合', role: 'damage', position: '输出' },
             { en: 'ashe', zh: '艾什', role: 'damage', position: '输出' },
@@ -135,8 +136,11 @@
             { en: 'sojourn', zh: '索杰恩', role: 'damage', position: '输出' },
             { en: 'symmetra', zh: '秩序之光', role: 'damage', position: '输出' },
             { en: 'venture', zh: '探奇', role: 'damage', position: '输出' },
-            { en: 'freja', zh: '弗蕾雅', role: 'tank', position: '输出' },
 
+            // 修复分类错误
+            { en: 'freja', zh: '弗蕾雅', role: 'damage', position: '输出' },
+
+            // Support
             { en: 'ana', zh: '安娜', role: 'support', position: '支援' },
             { en: 'baptiste', zh: '巴蒂斯特', role: 'support', position: '支援' },
             { en: 'brigitte', zh: '布丽吉塔', role: 'support', position: '支援' },
@@ -147,8 +151,19 @@
             { en: 'kiriko', zh: '雾子', role: 'support', position: '支援' },
             { en: 'lifeweaver', zh: '生命之梭', role: 'support', position: '支援' },
             { en: 'illari', zh: '伊拉锐', role: 'support', position: '支援' },
-             { en: 'juno', zh: '朱诺', role: 'damage', position: '支援' },
-            { en: 'wuyang', zh: '无漾', role: 'damage', position: '支援' }
+
+            // 修复分类错误
+            { en: 'juno', zh: '朱诺', role: 'support', position: '支援' },
+            { en: 'wuyang', zh: '无漾', role: 'support', position: '支援' },
+
+            // 新增头像资源中的英雄/角色
+            { en: 'anran', zh: '安燃', role: 'support', position: '输出' },
+            { en: 'domina', zh: '金驭', role: 'damage', position: '输出' },
+            { en: 'emre', zh: '埃姆雷', role: 'damage', position: '输出' },
+            { en: 'jetpack-cat', zh: '飞天猫', role: 'support', position: '支援' },
+            { en: 'mizuki', zh: '瑞希', role: 'support', position: '支援' },
+            { en: 'sierra', zh: '希拉', role: 'damage', position: '输出' },
+            { en: 'vendetta', zh: '斩仇', role: 'damage', position: '输出' }
         ];
 
         // ========== 段位数据 ==========
@@ -282,7 +297,7 @@
                 if (heroKey) {
                     item.innerHTML = `
                 <div class="profile-hero-icon">
-                    <img src="https://ow.mapleqaq.top/hero/${encodeURIComponent(heroKey)}.png" alt="${heroKey}" loading="lazy" />
+                    <img src="/src/imge/hero/${encodeURIComponent(heroKey)}.png" alt="${heroKey}" loading="lazy" />
                     <button class="remove-hero" style="display:none;">✕</button>
                 </div>
             `;
@@ -708,7 +723,7 @@ mQIDAQAB
                 const item = document.createElement('div');
                 item.className = 'hero-picker-item';
                 item.innerHTML = `
-            <img src="https://ow.mapleqaq.top/hero/${encodeURIComponent(h.en)}.png" alt="${h.zh}" />
+            <img src="/src/imge/hero/${encodeURIComponent(h.en)}.png" alt="${h.zh}" />
             <span class="hero-name">${h.zh}</span>
         `;
                 item.onclick = (e) => {
