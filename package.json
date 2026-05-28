@@ -1,0 +1,27 @@
+{
+  "name": "talontools-overwatch",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Li-xunwen/TalonTools-Overwatch.git"
+  },
+  "author": "Lixunwen",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Li-xunwen/TalonTools-Overwatch/issues"
+  },
+  "homepage": "https://github.com/Li-xunwen/TalonTools-Overwatch#readme",
+  "description": "",
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
