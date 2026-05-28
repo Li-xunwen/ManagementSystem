@@ -7,6 +7,8 @@
     <title>我的档案 - 黑爪会议室</title>
     <link rel="stylesheet" href="/src/styles/main.css" />
     <link rel="stylesheet" href="/src/styles/profile.css" />
+    <!-- 引入 CryptoJS，用于非安全上下文下的 SHA-256 计算 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
 </head>
 
 <body>
@@ -36,41 +38,6 @@
     </div>
 
     <script>
-
-        function showTemporaryTip(message, duration = 2500) {
-            // 防止重复创建
-            let tip = document.getElementById('temporary-tip');
-            if (!tip) {
-                tip = document.createElement('div');
-                tip.id = 'temporary-tip';
-                tip.style.cssText = `
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.85);
-            color: white;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-size: 16px;
-            z-index: 9999;
-            pointer-events: none;
-            opacity: 0;
-            transition: opacity 0.2s;
-        `;
-                document.body.appendChild(tip);
-            }
-
-            tip.textContent = message;
-            tip.style.opacity = '1';
-
-            setTimeout(() => {
-                tip.style.opacity = '0';
-                setTimeout(() => {
-                    if (tip.parentNode) tip.parentNode.removeChild(tip);
-                }, 200);
-            }, duration);
-        }
         // ========== 工具函数 ==========
         function getCookie(name) {
             const value = `; ${document.cookie}`;
@@ -89,6 +56,39 @@
             document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
         }
 
+        // 临时提示
+        function showTemporaryTip(message, duration = 2500) {
+            let tip = document.getElementById('temporary-tip');
+            if (!tip) {
+                tip = document.createElement('div');
+                tip.id = 'temporary-tip';
+                tip.style.cssText = `
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(0, 0, 0, 0.85);
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    font-size: 16px;
+                    z-index: 9999;
+                    pointer-events: none;
+                    opacity: 0;
+                    transition: opacity 0.2s;
+                `;
+                document.body.appendChild(tip);
+            }
+            tip.textContent = message;
+            tip.style.opacity = '1';
+            setTimeout(() => {
+                tip.style.opacity = '0';
+                setTimeout(() => {
+                    if (tip.parentNode) tip.parentNode.removeChild(tip);
+                }, 200);
+            }, duration);
+        }
+
         // ========== 身份验证 ==========
         async function verifyAuth() {
             const auth = getCookie('auth');
@@ -102,7 +102,6 @@
 
         // 英雄数据（略，保持原样）
         const heroesData = [
-            // Tank
             { en: 'doomfist', zh: '末日铁拳', role: 'tank', position: '重装' },
             { en: 'sigma', zh: '西格玛', role: 'tank', position: '重装' },
             { en: 'orisa', zh: '奥丽莎', role: 'tank', position: '重装' },
@@ -116,8 +115,6 @@
             { en: 'junker-queen', zh: '渣客女王', role: 'tank', position: '重装' },
             { en: 'mauga', zh: '毛加', role: 'tank', position: '重装' },
             { en: 'hazard', zh: '骇灾', role: 'tank', position: '重装' },
-
-            // Damage
             { en: 'cassidy', zh: '卡西迪', role: 'damage', position: '输出' },
             { en: 'genji', zh: '源氏', role: 'damage', position: '输出' },
             { en: 'pharah', zh: '法老之鹰', role: 'damage', position: '输出' },
@@ -136,11 +133,7 @@
             { en: 'sojourn', zh: '索杰恩', role: 'damage', position: '输出' },
             { en: 'symmetra', zh: '秩序之光', role: 'damage', position: '输出' },
             { en: 'venture', zh: '探奇', role: 'damage', position: '输出' },
-
-            // 修复分类错误
             { en: 'freja', zh: '弗蕾雅', role: 'damage', position: '输出' },
-
-            // Support
             { en: 'ana', zh: '安娜', role: 'support', position: '支援' },
             { en: 'baptiste', zh: '巴蒂斯特', role: 'support', position: '支援' },
             { en: 'brigitte', zh: '布丽吉塔', role: 'support', position: '支援' },
@@ -151,12 +144,8 @@
             { en: 'kiriko', zh: '雾子', role: 'support', position: '支援' },
             { en: 'lifeweaver', zh: '生命之梭', role: 'support', position: '支援' },
             { en: 'illari', zh: '伊拉锐', role: 'support', position: '支援' },
-
-            // 修复分类错误
             { en: 'juno', zh: '朱诺', role: 'support', position: '支援' },
             { en: 'wuyang', zh: '无漾', role: 'support', position: '支援' },
-
-            // 新增头像资源中的英雄/角色
             { en: 'anran', zh: '安燃', role: 'support', position: '输出' },
             { en: 'domina', zh: '金驭', role: 'damage', position: '输出' },
             { en: 'emre', zh: '埃姆雷', role: 'damage', position: '输出' },
@@ -166,7 +155,6 @@
             { en: 'vendetta', zh: '斩仇', role: 'damage', position: '输出' }
         ];
 
-        // ========== 段位数据 ==========
         const ranksData = [
             { key: 'silver', name: '白银' },
             { key: 'gold', name: '黄金' },
@@ -176,14 +164,19 @@
             { key: 'grandmaster', name: '宗师' }
         ];
 
-        let currentRank = null; // { rank: 'gold', level: 2 } 或 null
-
+        let currentRank = null;
         let currentHeroList = [];
         let originalHeroList = [];
         let isEditing = false;
         let battletag = '';
-        let fullUserData = null; // 用于缓存从服务器加载的完整用户档案
+        let fullUserData = null;
 
+        // ========== 使用 CryptoJS 计算 SHA-256（同步，不依赖安全上下文）==========
+        function sha256Hex(str) {
+            return CryptoJS.SHA256(str).toString().toUpperCase();
+        }
+
+        // ========== 渲染页面 ==========
         async function renderProfile(tag) {
             battletag = tag;
             const container = document.getElementById('profileContainer');
@@ -199,7 +192,6 @@
             let userData = null;
             let isPendingSubmission = false;
 
-            // Step 1: 优先尝试从 talon-public 加载（用户提交但未审核）
             try {
                 const publicRes = await fetch(
                     `https://talon-public-1258609989.cos.ap-chongqing.myqcloud.com/${encodedTag}/${encodedTag}.json?t=${Date.now()}`
@@ -209,10 +201,9 @@
                     isPendingSubmission = true;
                 }
             } catch (err) {
-                console.warn('Public config not found or failed to load:', err);
+                console.warn('Public config not found:', err);
             }
 
-            // Step 2: 如果 public 没有，则回退到 talon-admin（已审核）
             if (!userData) {
                 try {
                     const adminRes = await fetch(
@@ -221,63 +212,50 @@
                     if (!adminRes.ok) throw new Error('Admin data not found');
                     userData = await adminRes.json();
                 } catch (err) {
-                    console.error('Failed to load both public and admin profile:', err);
+                    console.error('Failed to load profile:', err);
                     container.innerHTML = `<div class="error">⚠️ 无法加载你的档案<br>请确认账号已注册</div>`;
                     return;
                 }
             }
 
-            // ✅ 关键：缓存完整用户数据
             fullUserData = userData;
-
-            // Step 3: 处理英雄列表
             currentHeroList = (userData.hero && Array.isArray(userData.hero)) ? userData.hero.slice(0, 5) : [];
             while (currentHeroList.length < 5) currentHeroList.push(null);
             originalHeroList = [...currentHeroList];
-
-            // Step 4: 处理段位数据
             currentRank = userData.Rank || null;
 
-            // Step 5: 渲染 UI
             let statusNotice = '';
             if (isPendingSubmission) {
                 statusNotice = '<div class="pending-notice">存在待管理员 Node 验证的提交，在快马加鞭啦~</div>';
             }
 
-
-
-            // 构建段位显示 HTML
             let rankDisplayHTML = '';
             if (currentRank && currentRank.rank && typeof currentRank.level === 'number') {
                 const rankInfo = ranksData.find(r => r.key === currentRank.rank);
                 if (rankInfo) {
-                    rankDisplayHTML = `
-            <div class="profile-rank" id="profileRank">
-                <img src="./imge/rank/${currentRank.rank}.png" alt="${rankInfo.name}" />
-                <span class="rank-level">${currentRank.level}</span>
-            </div>
-        `;
+                    rankDisplayHTML = `<div class="profile-rank" id="profileRank"><img src="./imge/rank/${currentRank.rank}.png" alt="${rankInfo.name}" /><span class="rank-level">${currentRank.level}</span></div>`;
                 } else {
                     rankDisplayHTML = '<div class="profile-rank empty-rank" id="profileRank">+</div>';
                 }
             } else {
                 rankDisplayHTML = '<div class="profile-rank empty-rank" id="profileRank">+</div>';
             }
+
             container.innerHTML = `
-        <img src="${avatarPath}" alt="${tag}" class="profile-avatar" onerror="this.style.opacity='0.5'" />
-        <div class="profile-greeting">${greeting}</div>
-        <div class="profile-id">${tag}</div>
-        ${statusNotice}
-        ${rankDisplayHTML}
-        <div class="hero-edit-wrapper">
-            <div class="profile-heroes" id="profileHeroes"></div>
-            <button class="edit-btn" id="editBtn">✎ 编辑</button>
-        </div>
-        <div class="edit-actions" id="editActions" style="display:none;">
-            <button class="btn-save">💾 保存</button>
-            <button class="btn-cancel">❌ 取消</button>
-        </div>
-    `;
+                <img src="${avatarPath}" alt="${tag}" class="profile-avatar" onerror="this.style.opacity='0.5'" />
+                <div class="profile-greeting">${greeting}</div>
+                <div class="profile-id">${tag}</div>
+                ${statusNotice}
+                ${rankDisplayHTML}
+                <div class="hero-edit-wrapper">
+                    <div class="profile-heroes" id="profileHeroes"></div>
+                    <button class="edit-btn" id="editBtn">✎ 编辑</button>
+                </div>
+                <div class="edit-actions" id="editActions" style="display:none;">
+                    <button class="btn-save">💾 保存</button>
+                    <button class="btn-cancel">❌ 取消</button>
+                </div>
+            `;
 
             bindRankClick();
             renderHeroesUI();
@@ -287,26 +265,15 @@
         function renderHeroesUI() {
             const heroContainer = document.getElementById('profileHeroes');
             if (!heroContainer) return;
-
             heroContainer.innerHTML = '';
             currentHeroList.forEach((heroKey, index) => {
                 const item = document.createElement('div');
                 item.className = 'hero-slot';
                 item.dataset.index = index;
-
                 if (heroKey) {
-                    item.innerHTML = `
-                <div class="profile-hero-icon">
-                    <img src="/src/imge/hero/${encodeURIComponent(heroKey)}.png" alt="${heroKey}" loading="lazy" />
-                    <button class="remove-hero" style="display:none;">✕</button>
-                </div>
-            `;
+                    item.innerHTML = `<div class="profile-hero-icon"><img src="/src/imge/hero/${encodeURIComponent(heroKey)}.png" alt="${heroKey}" loading="lazy" /><button class="remove-hero" style="display:none;">✕</button></div>`;
                 } else {
-                    item.innerHTML = `
-                <div class="empty-slot" data-index="${index}">
-                    <span>+</span>
-                </div>
-            `;
+                    item.innerHTML = `<div class="empty-slot" data-index="${index}"><span>+</span></div>`;
                 }
                 heroContainer.appendChild(item);
             });
@@ -327,86 +294,64 @@
             };
 
             cancelBtn.onclick = async () => {
-                // 先退出编辑模式，确保 isEditing = false
-                exitEditMode(); // 👈 提前调用！
-
-                // 再回滚数据
+                exitEditMode();
                 if (fullUserData) {
                     currentHeroList = (fullUserData.hero && Array.isArray(fullUserData.hero))
                         ? fullUserData.hero.slice(0, 5)
                         : [];
                     while (currentHeroList.length < 5) currentHeroList.push(null);
                     originalHeroList = [...currentHeroList];
-
                     currentRank = fullUserData.Rank || null;
                 } else {
                     currentHeroList = [null, null, null, null, null];
                     originalHeroList = [...currentHeroList];
                     currentRank = null;
                 }
-
-                // 最后更新 UI（此时 isEditing 已为 false，不会显示删除按钮）
                 renderHeroesUI();
                 updateRankDisplay();
             };
 
             saveBtn.onclick = async () => {
                 await handleSave();
-                // 更新段位（如果已设置）
-                if (currentRank && currentRank.rank && typeof currentRank.level === 'number') {
-                    updatedData.Rank = { rank: currentRank.rank, level: currentRank.level };
-                } else {
-                    delete updatedData.Rank; // 或设为 null，根据后端约定
-                }
             };
 
             heroContainer.onclick = (e) => {
                 const emptySlot = e.target.closest('.empty-slot');
                 if (emptySlot) {
                     if (!isEditing) {
-                        // 显示提示
                         showTemporaryTip('请先点击左上角编辑按钮', 2500);
                         return;
                     }
-
                     const slot = emptySlot.closest('.hero-slot');
                     const index = parseInt(slot.dataset.index);
                     showHeroPickerByIndex(index);
                     return;
                 }
-
                 if (!isEditing) return;
-
                 if (e.target.classList.contains('remove-hero')) {
                     const slot = e.target.closest('.hero-slot');
                     const index = parseInt(slot.dataset.index);
                     currentHeroList[index] = null;
                     renderHeroesUI();
-                    return;
                 }
             };
-
-            // 绑定段位点击事件（仅在编辑模式下生效）
-            const rankEl = document.getElementById('profileRank');
-            if (rankEl) {
-                rankEl.onclick = (e) => {
-                    if (!isEditing) return;
-                    showRankPicker();
-                };
-            }
-
-
-            document.addEventListener('click', (e) => {
-                if (e.target.classList.contains('remove-rank')) {
-                    if (isEditing) {
-                        currentRank = null;
-                        updateRankDisplay();
-                    }
-                }
-            });
         }
 
+        function exitEditMode() {
+            isEditing = false;
+            document.querySelectorAll('.remove-hero').forEach(btn => btn.style.display = 'none');
+            document.getElementById('editActions').style.display = 'none';
+            document.getElementById('editBtn').style.display = 'block';
+        }
+
+        // ========== 保存（核心修复）==========
         async function handleSave() {
+            // 检查 Web Crypto API 是否可用（RSA 加密依赖）
+            if (!window.crypto || !window.crypto.subtle || !window.crypto.subtle.encrypt) {
+                alert('当前环境不支持安全加密（Web Crypto API），请使用 HTTPS 访问此页面后重试。');
+                return;
+            }
+
             const encodedTag = encodeURIComponent(battletag);
             const cleanHeroes = currentHeroList.filter(h => h !== null);
 
@@ -415,27 +360,21 @@
                 return;
             }
 
-            // ✅ 正确深拷贝并更新 hero 和 Rank
             const updatedData = JSON.parse(JSON.stringify(fullUserData));
             updatedData.hero = cleanHeroes;
-
-            // ✅ 正确处理 Rank 字段
             if (currentRank && currentRank.rank && typeof currentRank.level === 'number') {
                 updatedData.Rank = { rank: currentRank.rank, level: currentRank.level };
             } else {
-                delete updatedData.Rank; // 或设为 undefined，但 delete 更干净
+                delete updatedData.Rank;
             }
 
             const jsonStr = JSON.stringify(updatedData, null, 2);
 
-            // --- 以下签名和上传逻辑保持不变 ---
-            const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(jsonStr));
-            const fullHashArray = new Uint8Array(hashBuffer);
-            const halfHashArray = fullHashArray.slice(0, 16);
-            const fileHash = Array.from(halfHashArray).map(b => b.toString(16).padStart(2, '0')).join('');
+            // ✅ 使用 CryptoJS 计算 SHA-256 文件哈希（不依赖安全上下文）
+            const fileHash = sha256Hex(jsonStr).substring(0, 16); // 取前16字节（32字符十六进制的一半）
+            console.log('File hash (first 16 bytes):', fileHash);
 
-            console.log('File SHA-256:', fileHash);
-
+            // 上传 JSON 到公有桶
             try {
                 await fetch(`https://talon-public-1258609989.cos.ap-chongqing.myqcloud.com/${encodedTag}/${encodedTag}.json`, {
                     method: 'PUT',
@@ -448,6 +387,7 @@
                 return;
             }
 
+            // 获取 passwordHash（存储在 cookie 中）
             const auth = getCookie('auth');
             if (!auth || !auth.passwordHash) {
                 alert('❌ Cookie 中缺少 passwordHash 字段');
@@ -465,13 +405,13 @@
 
             const encoder = new TextEncoder();
             const payloadBytes = encoder.encode(signaturePayload);
-
             if (payloadBytes.length > 190) {
                 alert(`❌ 签名数据过长（${payloadBytes.length} 字节），最大允许 190 字节`);
                 console.error('Payload too long:', signaturePayload);
                 return;
             }
 
+            // RSA 公钥（与之前相同）
             const publicKeyPem = `-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsoywmxv9e4Td4yp9g4bl
 KpfQvjBXc+Hp7/I+el7aSzozm1awUXssKoAzXvvI9O2SpZ/1I6qH8lm3+cRmuKfl
@@ -550,22 +490,14 @@ mQIDAQAB
 
             alert('✅ 保存成功！');
             originalHeroList = [...currentHeroList];
-            // ✅ 保存后更新 fullUserData 缓存，避免下次取消时用旧数据
             fullUserData = updatedData;
             exitEditMode();
         }
 
-        function exitEditMode() {
-            isEditing = false;
-            document.querySelectorAll('.remove-hero').forEach(btn => btn.style.display = 'none');
-            document.getElementById('editActions').style.display = 'none';
-            document.getElementById('editBtn').style.display = 'block';
-        }
-
+        // 以下辅助函数与原来相同（showHeroPickerByIndex, showRankPicker, updateRankDisplay, renderHeroGroup, bindRankClick, initThemeToggle 等）
         function showHeroPickerByIndex(index) {
             const usedHeroes = new Set(currentHeroList.filter(h => h));
             const availableHeroes = heroesData.filter(h => !usedHeroes.has(h.en));
-
             const tankHeroes = availableHeroes.filter(h => h.role === 'tank');
             const damageHeroes = availableHeroes.filter(h => h.role === 'damage');
             const supportHeroes = availableHeroes.filter(h => h.role === 'support');
@@ -574,39 +506,26 @@ mQIDAQAB
             picker.className = 'hero-picker';
             picker.dataset.index = index;
             picker.innerHTML = '<div class="picker-title">选择英雄</div>';
-
             const groupsContainer = document.createElement('div');
             groupsContainer.className = 'hero-groups';
-
-            if (tankHeroes.length > 0) groupsContainer.appendChild(renderHeroGroup('重装', tankHeroes));
-            if (damageHeroes.length > 0) groupsContainer.appendChild(renderHeroGroup('输出', damageHeroes));
-            if (supportHeroes.length > 0) groupsContainer.appendChild(renderHeroGroup('支援', supportHeroes));
-
+            if (tankHeroes.length) groupsContainer.appendChild(renderHeroGroup('重装', tankHeroes));
+            if (damageHeroes.length) groupsContainer.appendChild(renderHeroGroup('输出', damageHeroes));
+            if (supportHeroes.length) groupsContainer.appendChild(renderHeroGroup('支援', supportHeroes));
             picker.appendChild(groupsContainer);
-
             const closeBtn = document.createElement('button');
             closeBtn.className = 'picker-close';
             closeBtn.textContent = '×';
             closeBtn.onclick = () => document.body.removeChild(picker);
             picker.appendChild(closeBtn);
-
             document.body.appendChild(picker);
         }
 
         function showRankPicker() {
-            // 先移除已存在的 picker（防止重复）
             const existing = document.querySelector('.rank-picker');
-            if (existing) {
-                existing.remove();
-                return;
-            }
-
+            if (existing) { existing.remove(); return; }
             const picker = document.createElement('div');
             picker.className = 'rank-picker';
-
-            // 如果已选段位，则进入等级选择；否则先选段位
             if (currentRank && currentRank.rank) {
-                // 显示等级选择 (5 → 1)
                 picker.innerHTML = '<div class="picker-title">选择等级</div>';
                 const levels = [5, 4, 3, 2, 1];
                 const grid = document.createElement('div');
@@ -624,44 +543,34 @@ mQIDAQAB
                 });
                 picker.appendChild(grid);
             } else {
-                // 显示段位选择
                 picker.innerHTML = '<div class="picker-title">选择段位</div>';
                 const grid = document.createElement('div');
                 grid.className = 'rank-grid';
                 ranksData.forEach(rank => {
                     const item = document.createElement('div');
                     item.className = 'rank-item';
-                    item.innerHTML = `
-                <img src="./imge/rank/${rank.key}.png" alt="${rank.name}" />
-                <span>${rank.name}</span>
-            `;
+                    item.innerHTML = `<img src="./imge/rank/${rank.key}.png" alt="${rank.name}" /><span>${rank.name}</span>`;
                     item.onclick = () => {
-                        currentRank = { rank: rank.key, level: 5 }; // 默认选5级
-                        // 自动进入等级选择
+                        currentRank = { rank: rank.key, level: 5 };
                         picker.remove();
-                        showRankPicker(); // 递归调用以切换到等级选择
+                        showRankPicker();
                     };
                     grid.appendChild(item);
                 });
                 picker.appendChild(grid);
             }
-
             const closeBtn = document.createElement('button');
             closeBtn.className = 'picker-close';
             closeBtn.textContent = '×';
             closeBtn.onclick = () => picker.remove();
             picker.appendChild(closeBtn);
-
             document.body.appendChild(picker);
         }
 
         function updateRankDisplay() {
             const rankEl = document.getElementById('profileRank');
             if (!rankEl) return;
-
-            // 清空内容（但保留容器）
             rankEl.innerHTML = '';
-
             if (currentRank && currentRank.rank && typeof currentRank.level === 'number') {
                 const rankInfo = ranksData.find(r => r.key === currentRank.rank);
                 if (rankInfo) {
@@ -669,32 +578,15 @@ mQIDAQAB
                     img.src = `./imge/rank/${currentRank.rank}.png`;
                     img.alt = rankInfo.name;
                     rankEl.appendChild(img);
-
                     const levelSpan = document.createElement('span');
                     levelSpan.className = 'rank-level';
                     levelSpan.textContent = currentRank.level;
                     rankEl.appendChild(levelSpan);
-
-                    // ✅ 仅在编辑模式下添加删除按钮
                     if (isEditing) {
                         const removeBtn = document.createElement('button');
                         removeBtn.className = 'remove-rank';
                         removeBtn.textContent = '✕';
-                        removeBtn.style.cssText = `
-                    position: absolute;
-                    top: -8px;
-                    right: -8px;
-                    width: 20px;
-                    height: 20px;
-                    background: #ff4d4d;
-                    color: white;
-                    border: none;
-                    border-radius: 50%;
-                    font-size: 12px;
-                    cursor: pointer;
-                    display: block;
-                    z-index: 2;
-                `;
+                        removeBtn.style.cssText = `position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; background: #ff4d4d; color: white; border: none; border-radius: 50%; font-size: 12px; cursor: pointer; display: block; z-index: 2;`;
                         rankEl.appendChild(removeBtn);
                     }
                 } else {
@@ -705,8 +597,6 @@ mQIDAQAB
                 rankEl.className = 'profile-rank empty-rank';
                 rankEl.textContent = '+';
             }
-
-            // 确保类名正确（避免被覆盖）
             rankEl.className = currentRank ? 'profile-rank' : 'profile-rank empty-rank';
         }
 
@@ -722,10 +612,7 @@ mQIDAQAB
             heroes.forEach(h => {
                 const item = document.createElement('div');
                 item.className = 'hero-picker-item';
-                item.innerHTML = `
-            <img src="/src/imge/hero/${encodeURIComponent(h.en)}.png" alt="${h.zh}" />
-            <span class="hero-name">${h.zh}</span>
-        `;
+                item.innerHTML = `<img src="/src/imge/hero/${encodeURIComponent(h.en)}.png" alt="${h.zh}" /><span class="hero-name">${h.zh}</span>`;
                 item.onclick = (e) => {
                     const picker = e.target.closest('.hero-picker');
                     const targetIndex = parseInt(picker.dataset.index);
@@ -737,6 +624,15 @@ mQIDAQAB
             });
             group.appendChild(grid);
             return group;
+        }
+
+        function bindRankClick() {
+            const rankEl = document.getElementById('profileRank');
+            if (rankEl) {
+                rankEl.onclick = () => {
+                    if (isEditing) showRankPicker();
+                };
+            }
         }
 
         function initThemeToggle() {
@@ -766,29 +662,8 @@ mQIDAQAB
             }
         });
 
-        function bindRankClick() {
-            const rankEl = document.getElementById('profileRank');
-            if (rankEl) {
-                // 移除可能的旧监听器（避免重复）
-                rankEl.onclick = null;
-                rankEl.onclick = () => {
-                    if (isEditing) {
-                        showRankPicker();
-                    }
-                };
-            }
-        }
-
-
-        // 退出登录功能
         document.getElementById('logoutBtn')?.addEventListener('click', () => {
-            // 清除所有相关 cookie（这里清除 'auth' 即可，因为只有它用于认证）
             deleteCookie('auth');
-
-            // 可选：清除其他可能的 cookie（如 theme 等，但通常不需要）
-            // 例如：deleteCookie('theme');
-
-            // 跳转到网站根目录
             window.location.href = './';
         });
     </script>
